@@ -1,9 +1,9 @@
-export interface ImageAttachmentCandidate {
+interface ImageAttachmentCandidate {
     name: string;
     type?: string;
 }
 
-export interface CitationRange {
+interface CitationRange {
     start: number;
     end: number;
 }
@@ -158,8 +158,40 @@ export const nextPastedContextFilename = (existingFilenames: string[]): string =
     return `pasted-context-${Date.now()}.txt`;
 };
 
+/** The attachment carries the name its citation uses. */
+export const renameFileForAttachmentCitation = (file: File, filename: string): File => {
+    if (file.name === filename) {
+        return file;
+    }
+
+    return new File([file], filename, {
+        type: file.type,
+        lastModified: file.lastModified,
+    });
+};
+
 export const buildAttachmentCitationText = (filenames: string[]): string => (
     filenames.map((filename) => `[${filename}]`).join(' ')
+);
+
+/**
+ * Markdown links to images saved where OpenCode runs, so a model without image
+ * input (or its subagent) can open them by path. A plain link: a draft that
+ * starts with `!` switches the composer into shell mode, so `![name](path)`
+ * cannot lead a message. Windows paths get forward slashes, which every
+ * Windows tool accepts and markdown does not read as escapes; a path with
+ * spaces or parentheses goes in angle brackets.
+ */
+export const buildImagePathCitationText = (images: Array<{ filename: string; path: string }>): string => (
+    images.map(({ filename, path }) => {
+        const target = path.replace(/\\/g, '/');
+        return `[${filename}](${/[\s()]/.test(target) ? `<${target}>` : target})`;
+    }).join(' ')
+);
+
+/** Names of the markdown links already in the text, so a new paste picks a free one. */
+export const findImagePathCitationNames = (text: string): string[] => (
+    Array.from(text.matchAll(/\[([^\]\n]+)\]\(/g), (match) => match[1])
 );
 
 export const findAttachmentCitationRanges = (text: string, filenames: string[]): CitationRange[] => {

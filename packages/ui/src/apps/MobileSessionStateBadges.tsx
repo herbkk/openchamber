@@ -5,7 +5,7 @@ import { useI18n } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
 import { getSessionGoal } from '@/lib/sessionGoalMetadata';
 import { sessionGoalStatusColor, sessionGoalStatusLabelKey } from '@/lib/sessionGoalPresentation';
-import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
+import type { PendingRequests } from './usePendingRequests';
 
 /** The goal glyph the desktop sidebar shows, tinted by the goal's status. */
 export const MobileSessionGoalGlyph: React.FC<{ session: Session }> = ({ session }) => {
@@ -24,53 +24,26 @@ export const MobileSessionGoalGlyph: React.FC<{ session: Session }> = ({ session
   );
 };
 
-export type PendingRequestCounts = { permissionCount: number; formCount: number };
-
-/**
- * Waiting permission and question requests for a row. Counts come from the
- * cross-directory request index, so a project the phone never opened still
- * shows them. `sessionIds` is the row's own session plus any subsessions it
- * hides: a subagent's request blocks the whole family.
- */
-export const usePendingRequestCounts = (sessionIds: readonly string[]): PendingRequestCounts => {
-  const permissionCount = useGlobalBlockingRequestsStore(React.useCallback((state) => {
-    let count = 0;
-    for (const id of sessionIds) count += state.bySession.get(id)?.permissions.length ?? 0;
-    return count;
-  }, [sessionIds]));
-  const formCount = useGlobalBlockingRequestsStore(React.useCallback((state) => {
-    let count = 0;
-    for (const id of sessionIds) count += state.bySession.get(id)?.forms.length ?? 0;
-    return count;
-  }, [sessionIds]));
-  return { permissionCount, formCount };
-};
-
 /** The permission and question badges the desktop sidebar shows. */
-export const MobileSessionPendingBadges: React.FC<PendingRequestCounts> = ({ permissionCount, formCount }) => {
+export const MobileSessionPendingBadges: React.FC<PendingRequests> = ({ hasPermission, hasForm }) => {
   const { t } = useI18n();
-  if (permissionCount === 0 && formCount === 0) return null;
-  const formLabel = formCount === 1
-    ? t('sessions.sidebar.session.status.questionPendingSingle')
-    : t('sessions.sidebar.session.status.questionPendingMany', { count: formCount });
+  if (!hasPermission && !hasForm) return null;
   return (
     <>
-      {permissionCount > 0 ? (
+      {hasPermission ? (
         <span
-          className="inline-flex shrink-0 items-center gap-1 rounded bg-destructive/10 px-1 py-0.5 text-[0.7rem] text-destructive"
+          className="inline-flex shrink-0 items-center rounded bg-destructive/10 px-1 py-0.5 text-destructive"
           aria-label={t('sessions.sidebar.session.status.permissionRequired')}
         >
           <Icon name="shield" className="size-3" />
-          <span className="leading-none tabular-nums">{permissionCount}</span>
         </span>
       ) : null}
-      {formCount > 0 ? (
+      {hasForm ? (
         <span
-          className="inline-flex shrink-0 items-center gap-1 rounded bg-status-info/10 px-1 py-0.5 text-[0.7rem] text-status-info"
-          aria-label={formLabel}
+          className="inline-flex shrink-0 items-center rounded bg-status-info/10 px-1 py-0.5 text-status-info"
+          aria-label={t('sessions.sidebar.session.status.questionPending')}
         >
           <Icon name="question" className="size-3" />
-          <span className="leading-none tabular-nums">{formCount}</span>
         </span>
       ) : null}
     </>

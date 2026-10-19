@@ -8,6 +8,8 @@
   "workspaces": {
     ".": {
       "entry": [
+        "oxlint.config.ts",
+        "oxlint.anti-slop.config.ts",
         "postcss.config.js",
         "scripts/**/*.{js,cjs,mjs,ts}"
       ],
@@ -48,6 +50,7 @@
         "entry.mjs",
         "main.mjs",
         "preload.mjs",
+        "browser-panel-preload.cjs",
         "tray.mjs",
         "ssh-manager.mjs",
         "opencode-cwd.mjs",
@@ -75,7 +78,6 @@
         "src/index.ts",
         "src/ui/index.ts",
         "src/schemas.ts",
-        "scripts/bundle-guest.ts",
         "src/**/*.{test,spec}.ts",
         "scripts/**/*.{test,spec}.ts"
       ],
