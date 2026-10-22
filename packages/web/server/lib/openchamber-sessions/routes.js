@@ -264,6 +264,20 @@ const createSession = async ({ client, directory, title }) => {
   });
   const sessionID = asNonEmptyString(session?.id);
   if (!sessionID) throw new Error('failed to create session');
+  // Verify OpenCode actually registered the session. Without this check the
+  // session folder exists on disk but OpenCode has no record of it (e.g. after
+  // an OpenCode restart wipes in-memory sessions), and any later load of the
+  // session fails with SessionNotFoundError.
+  try {
+    await client.session.get({ sessionID });
+  } catch (error) {
+    if (error?._tag === 'SessionNotFoundError') {
+      throw new Error(
+        `OpenCode did not register session ${sessionID} for ${directory}`,
+      );
+    }
+    throw error;
+  }
   return sessionID;
 };
 
