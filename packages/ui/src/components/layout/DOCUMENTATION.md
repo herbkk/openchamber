@@ -131,6 +131,9 @@ in, row moves and their confirmation), `useFileTreeDialogs` (create, rename, del
 drop indicator and dialog components. The tree cache is module-scoped in `treeCache.ts`
 so it survives the sidebar closing and reopening. A folder change remounts the tree
 (the content component is keyed by runtime and directory), so no state is reset on a root change.
+`useFileTreeReveal` roots the tree on the folder of a selected file outside the current
+root (for the current session, until the global directory changes), so files generated
+outside the session folder become visible once opened.
 
 ## Invariants
 
