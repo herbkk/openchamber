@@ -1,8 +1,20 @@
-import { getParentDirectoryPath, isAbsolutePath, normalizePath } from '@/components/views/files/view/fileViewPaths';
+import { getParentDirectoryPath, isAbsolutePath, isPathWithinRoot, normalizePath } from '@/components/views/files/view/fileViewPaths';
 
 export { getParentDirectoryPath as getParentPath, isAbsolutePath, normalizePath };
 
 export const getRootPrefix = (root: string): string => (root.endsWith('/') ? root : `${root}/`);
+
+// The folder to root the tree on so an opened file outside the current root
+// becomes visible: the file's own folder, or null when it is already inside.
+export const revealRootForSelection = (root: string, selectedPath: string | null): string | null => {
+  const normalizedRoot = normalizePath(root);
+  const normalizedSelected = selectedPath ? normalizePath(selectedPath) : null;
+  if (!normalizedRoot || !normalizedSelected || isPathWithinRoot(normalizedSelected, normalizedRoot)) {
+    return null;
+  }
+  const parent = getParentDirectoryPath(normalizedSelected);
+  return parent && parent !== normalizedRoot ? parent : null;
+};
 
 export const getRelativePath = (root: string, path: string): string => {
   const normalizedPath = normalizePath(path);

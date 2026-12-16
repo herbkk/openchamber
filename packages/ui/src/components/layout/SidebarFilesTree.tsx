@@ -9,6 +9,8 @@ import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
 import { useDraftRemoteTarget } from '@/lib/locations/useDraftRemoteTarget';
 import { panelContentDirectory } from '@/lib/spaces/space-creation-requests';
 import { SpacePreparing } from '@/components/session/spaces/SpacePreparing';
+import { useChatSessionSelection } from '@/components/chat/chatColumnSession';
+import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useFilesViewTabsStore } from '@/stores/useFilesViewTabsStore';
 import { normalizeContextPanelDirectoryKey, useUIStore } from '@/stores/useUIStore';
 import { useGitStatus, useGitStore } from '@/stores/useGitStore';
@@ -29,7 +31,7 @@ import { FileTreeSearchField, type FileTreeSearchMode } from './sidebarFilesTree
 import { FileTreeToolbar } from './sidebarFilesTree/FileTreeToolbar';
 import { MemoizedFileRow } from './sidebarFilesTree/FileRow';
 import type { FileNode } from './sidebarFilesTree/fileNode';
-import { getDropTargetLabel, normalizePath } from './sidebarFilesTree/treePaths';
+import { getDropTargetLabel, normalizePath, revealRootForSelection } from './sidebarFilesTree/treePaths';
 import { useFileNameSearch } from './sidebarFilesTree/useFileNameSearch';
 import { useFileTreeDialogs } from './sidebarFilesTree/useFileTreeDialogs';
 import { useFileTreeDragDrop } from './sidebarFilesTree/useFileTreeDragDrop';
@@ -45,12 +47,20 @@ export const SidebarFilesTree: React.FC<{ visible?: boolean }> = ({ visible = tr
   const runtimeKey = useGitStore((state) => state.runtimeKey);
   const panelDirectory = useEffectiveDirectory() ?? '';
   const draftSpace = useDraftRemoteTarget();
-  const directory = panelContentDirectory(draftSpace, panelDirectory) ?? '';
+  const { sessionId } = useChatSessionSelection();
+  const storeDirectory = useDirectoryStore((state) => state.currentDirectory);
+  // shortcut: a revealed folder applies to this session only and only until the global directory changes; upgrade to a folder picker in the tree header if it must persist.
+  const [reveal, setReveal] = React.useState<{ sessionId: string | null; storeDirectory: string; directory: string } | null>(null);
+  const revealedDirectory = reveal && reveal.sessionId === sessionId && reveal.storeDirectory === storeDirectory ? reveal.directory : '';
+  const directory = revealedDirectory || (panelContentDirectory(draftSpace, panelDirectory) ?? '');
+  const handleRevealDirectory = React.useCallback((next: string) => {
+    setReveal({ sessionId, storeDirectory, directory: next });
+  }, [sessionId, storeDirectory]);
   if (draftSpace?.kind === 'preparing') return <SpacePreparing />;
-  return <SidebarFilesTreeContent key={JSON.stringify([runtimeKey, directory])} visible={visible} currentDirectory={directory} panelDirectory={panelDirectory} />;
+  return <SidebarFilesTreeContent key={JSON.stringify([runtimeKey, directory])} visible={visible} currentDirectory={directory} panelDirectory={panelDirectory} onRevealDirectory={handleRevealDirectory} />;
 };
 
-const SidebarFilesTreeContent: React.FC<{ visible: boolean; currentDirectory: string; panelDirectory: string }> = ({ visible, currentDirectory, panelDirectory }) => {
+const SidebarFilesTreeContent: React.FC<{ visible: boolean; currentDirectory: string; panelDirectory: string; onRevealDirectory?: (directory: string) => void }> = ({ visible, currentDirectory, panelDirectory, onRevealDirectory }) => {
   const { t } = useI18n();
   const { files, runtime } = useRuntimeAPIs();
   const guestActions = useGuestActions();
@@ -83,6 +93,14 @@ const SidebarFilesTreeContent: React.FC<{ visible: boolean; currentDirectory: st
   const expandedPaths = useFilesViewTabsStore((state) => (root ? (state.byRoot[root]?.expandedPaths ?? EMPTY_PATHS) : EMPTY_PATHS));
   const expandedPathSet = React.useMemo(() => new Set(expandedPaths), [expandedPaths]);
   const selectedPath = useFilesViewTabsStore((state) => (root ? (state.byRoot[root]?.selectedPath ?? null) : null));
+  // An opened file outside this root (e.g. generated into Downloads) reveals its own folder as the tree root.
+  React.useEffect(() => {
+    if (!visible) return;
+    const revealRoot = revealRootForSelection(root, selectedPath);
+    if (!revealRoot || !selectedPath) return;
+    useFilesViewTabsStore.getState().setSelectedPath(revealRoot, selectedPath);
+    onRevealDirectory?.(revealRoot);
+  }, [visible, root, selectedPath, onRevealDirectory]);
   const expandPath = useFilesViewTabsStore((state) => state.expandPath);
   const collapseAllExpandedPaths = useFilesViewTabsStore((state) => state.collapseAllExpandedPaths);
   const contextTabs = useUIStore((state) => (panelRoot ? (state.contextPanelByDirectory[normalizeContextPanelDirectoryKey(panelRoot)]?.tabs ?? EMPTY_CONTEXT_TABS) : EMPTY_CONTEXT_TABS));
