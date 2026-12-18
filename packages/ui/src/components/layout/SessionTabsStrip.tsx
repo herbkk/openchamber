@@ -5,6 +5,7 @@ import { scrollTabsWithWheel } from '@/components/ui/tab-strip-wheel';
 import { formatShortcutForDisplay, getEffectiveShortcutCombo, getEffectiveShortcutPrefix, UNASSIGNED_SHORTCUT } from '@/lib/shortcuts';
 import { collectSessionAndAncestorIds, useSessionTurnActivity } from '@/sync/global-session-status';
 import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
+import { useWaitingBlink } from '@/hooks/useDurationTicker';
 import { SessionActivityIndicator } from '@/components/session/SessionActivityIndicator';
 import {
   DndContext,
@@ -105,6 +106,7 @@ const SessionTabItem: React.FC<{
     }
     return result;
   }, [tab.id]));
+  const needsInputBlink = useWaitingBlink(pendingRequest !== null);
   const isUnread = useSessionUnread(tab.id);
   const markedUnread = useSessionMarkedUnread(tab.id);
   const showUnread = isUnread && (!isActive || markedUnread) && !isStreaming;
@@ -175,7 +177,7 @@ const SessionTabItem: React.FC<{
                     isActive
                       ? 'bg-interactive-selection text-interactive-selection-foreground'
                       : 'cursor-pointer text-muted-foreground hover:bg-interactive-hover hover:text-foreground',
-                    pendingRequest && 'session-tab-needs-input',
+                    needsInputBlink,
                   )}
                 >
                   <div className="flex min-w-0 flex-1 items-center">
