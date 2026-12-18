@@ -3102,3 +3102,20 @@ html.desktop-runtime:not(.oc-dialog-open, .oc-menu-open) .session-tabs-scroll[da
   -webkit-mask-image: linear-gradient(to left, black calc(100% - 14px), transparent);
   mask-image: linear-gradient(to left, black calc(100% - 14px), transparent);
 }
+
+/* A session waiting on a question or permission blinks its tab, not just the small icon. */
+.session-tab-needs-input {
+  animation: oc-tab-needs-input 1s steps(2, start) infinite;
+}
+
+@keyframes oc-tab-needs-input {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .session-tab-needs-input {
+    animation: none;
+  }
+}

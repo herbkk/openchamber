@@ -175,6 +175,7 @@ const SessionTabItem: React.FC<{
                     isActive
                       ? 'bg-interactive-selection text-interactive-selection-foreground'
                       : 'cursor-pointer text-muted-foreground hover:bg-interactive-hover hover:text-foreground',
+                    pendingRequest && 'session-tab-needs-input',
                   )}
                 >
                   <div className="flex min-w-0 flex-1 items-center">
